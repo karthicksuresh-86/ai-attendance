@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SmartAttendance — Frontend Demo</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#4f46e5;
+      --glass: rgba(255,255,255,0.04);
+      --success:#16a34a; --danger:#ef4444; --glass-2: rgba(255,255,255,0.02);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:
+      radial-gradient(1200px 600px at 10% 10%, rgba(79,70,229,0.12), transparent 10%),
+      radial-gradient(800px 400px at 90% 90%, rgba(16,185,129,0.06), transparent 10%),
+      linear-gradient(180deg,var(--bg), #071021 80%);
+      color:#e6eef8;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      padding:28px;
+    }
+
+    .app {
+      max-width:1150px;
+      margin:0 auto;
+      display:grid;
+      grid-template-columns: 320px 1fr;
+      gap:20px;
+      align-items:start;
+    }
+
+    /* Sidebar */
+    .sidebar{
+      background:linear-gradient(180deg,var(--card), #08101a);
+      border-radius:14px;
+      padding:18px;
+      box-shadow:0 6px 30px rgba(2,6,23,0.6);
+      position:sticky; top:28px;
+      height: calc(100vh - 56px);
+      overflow:auto;
+    }
+    .brand{
+      display:flex; gap:12px; align-items:center; margin-bottom:14px;
+    }
+    .logo{
+      width:52px; height:52px; border-radius:12px; background:linear-gradient(135deg,var(--accent), #06b6d4);
+      display:grid; place-items:center; font-weight:700; color:white; font-size:18px; box-shadow:0 6px 20px rgba(79,70,229,0.18);
+    }
+    h1.title{font-size:16px; margin:0}
+    p.subtitle{margin:0; font-size:12px; color:var(--muted)}
+
+    .nav { margin-top:16px; display:flex; flex-direction:column; gap:8px; }
+    .nav button {
+      background:transparent; border:1px solid var(--glass-2); color:inherit; padding:10px 12px; border-radius:10px;
+      display:flex; gap:10px; align-items:center; cursor:pointer; justify-content:space-between;
+    }
+    .nav button.active{ background: linear-gradient(90deg, rgba(79,70,229,0.12), rgba(6,182,212,0.04)); border-color: rgba(79,70,229,0.22) }
+
+    .card { background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent); padding:14px; border-radius:12px; border:1px solid var(--glass-2); }
+    .small { font-size:13px; color:var(--muted) }
+
+    /* Main area */
+    .main {
+      display:flex; flex-direction:column; gap:18px;
+    }
+    .top {
+      display:flex; gap:18px; align-items:center; justify-content:space-between;
+    }
+    .search {
+      flex:1; display:flex; gap:10px; align-items:center;
+    }
+    .search input{flex:1; padding:12px 14px; border-radius:10px; border:1px solid var(--glass-2); background:transparent; color:inherit}
+
+    .actions{display:flex; gap:8px; align-items:center;}
+    .btn {
+      padding:10px 12px; border-radius:10px; border:0; cursor:pointer; background:var(--accent); color:white; font-weight:600;
+      box-shadow: 0 8px 20px rgba(79,70,229,0.14);
+    }
+    .btn.ghost{ background:transparent; border:1px solid var(--glass-2); color:var(--muted); box-shadow:none }
+    .btn.export{ background:linear-gradient(90deg,#06b6d4,#4f46e5) }
+
+    /* Grid */
+    .grid { display:grid; grid-template-columns: 1fr 420px; gap:18px; align-items:start; }
+    .panel { border-radius:12px; padding:14px; background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent); border:1px solid var(--glass-2) }
+
+    .stats { display:flex; gap:12px; }
+    .stat { flex:1; padding:12px; border-radius:10px; background:var(--glass); min-width:0 }
+    .stat h3{ margin:0; font-size:14px }
+    .stat p{ margin:6px 0 0 0; color:var(--muted); font-size:13px }
+
+    /* Student table */
+    table{ width:100%; border-collapse:collapse; font-size:14px }
+    th,td{ text-align:left; padding:10px 8px; border-bottom:1px dashed rgba(255,255,255,0.03) }
+    th{ font-size:13px; color:var(--muted) }
+    tr:hover td{ background: linear-gradient(90deg, rgba(255,255,255,0.01), transparent) }
+
+    .avatar { width:40px; height:40px; border-radius:8px; display:inline-grid; place-items:center; font-weight:700; color:white }
+    .status-dot { display:inline-block; width:10px; height:10px; border-radius:50% }
+
+    /* Camera + capture */
+    .camera {
+      display:flex; gap:12px; align-items:flex-start;
+    }
+    video{ width:220px; height:165px; border-radius:10px; background:#000; object-fit:cover; border:1px solid rgba(255,255,255,0.03) }
+    canvas{ display:none }
+
+    .fingerprint {
+      width:170px; height:165px; border-radius:10px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+      border:1px dashed rgba(255,255,255,0.03);
+    }
+    .fp-pad { width:88px; height:88px; border-radius:999px; display:grid; place-items:center; font-size:30px; cursor:pointer; background:linear-gradient(180deg, rgba(255,255,255,0.015), transparent) }
+    .fp-hold { font-size:12px; color:var(--muted) }
+
+    /* responsive */
+    @media (max-width:980px){
+      .app{ grid-template-columns: 1fr; padding-bottom:60px }
+      .sidebar{ height:auto; position:relative; }
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    footer { margin-top:10px; color:var(--muted); font-size:13px; text-align:center }
+    .hint { font-size:12px; color:var(--muted) }
+  </style>
+</head>
+<body>
+
+  <div class="app" role="application" aria-label="SmartAttendance front-end demo">
+    <aside class="sidebar" aria-label="Sidebar">
+      <div class="brand">
+        <div class="logo">SA</div>
+        <div>
+          <h1 class="title">SmartAttendance</h1>
+          <p class="subtitle">Demo frontend — face • fingerprint • location</p>
+        </div>
+      </div>
+
+      <div class="card small" style="margin-bottom:12px">
+        <div style="display:flex; justify-content:space-between; align-items:center">
+          <div><strong id="todayDate">—</strong><div class="hint">Local date & time</div></div>
+          <div style="text-align:right"><div id="onlineStatus" class="hint">—</div></div>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Main navigation">
+        <button id="navDashboard" class="active" title="Dashboard">Dashboard</button>
+        <button id="navTake" title="Take Attendance">Take Attendance</button>
+        <button id="navStudents" title="Students">Students</button>
+        <button id="navSettings" title="Settings">Settings</button>
+      </nav>
+
+      <div style="margin-top:14px">
+        <div class="card small">
+          <strong>Offline queue</strong>
+          <p id="offlineCount" class="hint" style="margin:6px 0 0 0">0 unsynced entries</p>
+          <div style="display:flex; gap:8px; margin-top:8px">
+            <button id="syncBtn" class="btn ghost" title="Sync local attendance">Sync</button>
+            <button id="exportBtn" class="btn export" title="Export CSV">Export</button>
+          </div>
+        </div>
+      </div>
+
+      <footer>
+        Built for demos • Works offline • Mock recognition
+      </footer>
+    </aside>
+
+    <main class="main" id="mainArea">
+      <div class="top">
+        <div class="search">
+          <input id="searchInput" placeholder="Search students by name or ID…" aria-label="Search students" />
+        </div>
+        <div class="actions">
+          <button id="newStudentBtn" class="btn ghost">+ Add student</button>
+          <button id="clearAllBtn" class="btn ghost">Clear All</button>
+        </div>
+      </div>
+
+      <section class="grid">
+        <div class="panel" id="panelPrimary">
+          <!-- content gets injected here -->
+        </div>
+
+        <aside class="panel" aria-label="Right panel">
+          <h3 style="margin:0 0 8px 0">Live Attendance</h3>
+          <div class="stats" style="margin-bottom:10px">
+            <div class="stat">
+              <h3 id="totalCount">0</h3>
+              <p>Enrolled students</p>
+            </div>
+            <div class="stat">
+              <h3 id="presentCount">0</h3>
+              <p>Present today</p>
+            </div>
+            <div class="stat">
+              <h3 id="absentCount">0</h3>
+              <p>Absent</p>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:10px">
+            <strong>Quick actions</strong>
+            <div style="display:flex; gap:8px; margin-top:8px">
+              <button id="markAllPresent" class="btn ghost">Mark all present</button>
+              <button id="markAllAbsent" class="btn ghost">Mark all absent</button>
+            </div>
+          </div>
+
+          <div class="card small">
+            <strong>Recent events</strong>
+            <ul id="eventsList" style="margin:8px 0 0 12px; padding-left:0"></ul>
+          </div>
+        </aside>
+      </section>
+
+      <section id="tableArea" class="panel"></section>
+    </main>
+  </div>
+
+  <!-- hidden canvases -->
+  <canvas id="captureCanvas" width="640" height="480"></canvas>
+
+<script>
+/* ===========================
+   Mock data + persistence
+   =========================== */
+const DEFAULT_STUDENTS = [
+  { id: 'S001', name: 'Aditi Sharma', batch: 'B1', color: '#ef4444' },
+  { id: 'S002', name: 'Rahul Verma', batch: 'B1', color: '#f97316' },
+  { id: 'S003', name: 'Maya Iyer', batch: 'B2', color: '#10b981' },
+  { id: 'S004', name: 'Karthick S', batch: 'B2', color: '#60a5fa' },
+  { id: 'S005', name: 'Zara Khan', batch: 'B3', color: '#7c3aed' }
+];
+
+const STORAGE_KEYS = {
+  STUDENTS: 'sa_students_v1',
+  ATTENDANCE: 'sa_attendance_v1', // array of {id, studentId, name, time, method, lat, lng}
+  EVENTS: 'sa_events_v1'
+};
+
+function save(key, val){
+  localStorage.setItem(key, JSON.stringify(val));
+}
+function load(key, fallback){
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback }
+}
+
+/* initialize */
+let students = load(STORAGE_KEYS.STUDENTS, DEFAULT_STUDENTS);
+let attendance = load(STORAGE_KEYS.ATTENDANCE, []); // today's attendance entries
+let events = load(STORAGE_KEYS.EVENTS, []);
+let activeView = 'dashboard';
+
+/* ===========================
+   Utility functions
+   =========================== */
+function formatTime(ts = Date.now()){
+  const d = new Date(ts);
+  return d.toLocaleString();
+}
+function nowISO(){ return new Date().toISOString(); }
+
+function showEvent(text){
+  events.unshift({ text, ts: Date.now() });
+  if(events.length > 30) events.pop();
+  save(STORAGE_KEYS.EVENTS, events);
+  renderEvents();
+}
+
+/* ===========================
+   UI rendering
+   =========================== */
+const panel = document.getElementById('panelPrimary');
+const tableArea = document.getElementById('tableArea');
+const todayDate = document.getElementById('todayDate');
+const onlineStatus = document.getElementById('onlineStatus');
+const totalCountEl = document.getElementById('totalCount');
+const presentCountEl = document.getElementById('presentCount');
+const absentCountEl = document.getElementById('absentCount');
+const offlineCountEl = document.getElementById('offlineCount');
+const eventsList = document.getElementById('eventsList');
+
+function updateClock(){
+  todayDate.textContent = (new Date()).toLocaleString();
+}
+setInterval(updateClock, 1000); updateClock();
+
+function renderStats(){
+  totalCountEl.textContent = students.length;
+  presentCountEl.textContent = attendance.length;
+  absentCountEl.textContent = students.length - attendance.length;
+  offlineCountEl.textContent = `${attendance.filter(a => a._synced !== true).length} unsynced entries`;
+}
+
+function renderEvents(){
+  eventsList.innerHTML = '';
+  events.slice(0,6).forEach(e => {
+    const li = document.createElement('li');
+    li.style.marginBottom = '8px';
+    li.innerHTML = `<div style="font-size:13px">${e.text}</div><div class="hint">${new Date(e.ts).toLocaleTimeString()}</div>`;
+    eventsList.appendChild(li);
+  });
+}
+
+/* Views */
+function renderDashboard(){
+  panel.innerHTML = `
+    <h2 style="margin:0 0 10px 0">Dashboard</h2>
+    <div style="display:flex; gap:12px; margin-bottom:12px; flex-wrap:wrap">
+      <div class="card" style="min-width:220px">
+        <strong>Today's summary</strong>
+        <p class="small" style="margin-top:8px">Attendance calculated from local records. Present: <strong>${attendance.length}</strong></p>
+      </div>
+      <div class="card" style="min-width:220px">
+        <strong>Quick tips</strong>
+        <p class="small" style="margin-top:8px">Use face capture or fingerprint simulation. Ensure location access is allowed for location verification.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <h3 style="margin:0 0 8px 0">Take attendance</h3>
+      <div class="camera">
+        <div>
+          <video id="video" autoplay muted playsinline></video>
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button id="startCam" class="btn ghost">Start camera</button>
+            <button id="captureBtn" class="btn">Capture & Match</button>
+            <button id="stopCam" class="btn ghost">Stop</button>
+          </div>
+          <div id="faceMessage" class="hint" style="margin-top:8px"></div>
+        </div>
+
+        <div class="fingerprint">
+          <div style="font-size:13px; color:var(--muted)">Fingerprint (simulated)</div>
+          <div id="fpPad" class="fp-pad" title="Press and hold to simulate fingerprint">🔒</div>
+          <div class="fp-hold">Hold 1s to verify</div>
+          <div class="small" style="margin-top:8px">Location: <span id="locStatus" class="hint">unknown</span></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // bind camera logic
+  bindCameraControls();
+}
+
+function renderStudentsList(filter=''){
+  tableArea.innerHTML = `
+    <h3 style="margin:0 0 10px 0">Students</h3>
+    <div class="card" style="overflow:auto">
+      <table role="table" aria-label="Students table">
+        <thead><tr><th>ID</th><th>Name</th><th>Batch</th><th>Today</th><th></th></tr></thead>
+        <tbody id="studentsTbody"></tbody>
+      </table>
+    </div>
+  `;
+
+  const tbody = document.getElementById('studentsTbody');
+  const q = filter.trim().toLowerCase();
+  students.forEach(s => {
+    if(q && !(s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q))) return;
+    const present = attendance.find(a => a.studentId === s.id);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="width:110px"><div style="display:flex;align-items:center;gap:8px">
+        <div class="avatar" style="background:${s.color}; width:40px; height:40px; border-radius:8px">${s.name.split(' ').map(x=>x[0]).slice(0,2).join('')}</div>
+        <div><div style="font-weight:600">${s.id}</div><div class="hint" style="font-size:12px">${s.name}</div></div>
+      </div></td>
+      <td>${s.name}</td>
+      <td>${s.batch}</td>
+      <td>${present ? `<span style="color:var(--success); font-weight:700">Present</span><div class="hint">${new Date(present.time).toLocaleTimeString()}</div>` : `<span style="color:var(--muted)">Absent</span>`}</td>
+      <td style="text-align:right">
+        <button class="btn ghost" data-id="${s.id}" aria-label="toggle-attendance">${present ? 'Unmark' : 'Mark'}</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  // bind toggle buttons
+  tbody.querySelectorAll('button[data-id]').forEach(b=>{
+    b.onclick = () => {
+      const id = b.getAttribute('data-id');
+      const idx = attendance.findIndex(a => a.studentId === id);
+      if(idx >= 0){
+        // unmark
+        attendance.splice(idx,1);
+        showEvent(`Unmarked ${id}`);
+      } else {
+        const st = students.find(s=>s.id===id);
+        attendance.push({ id: `A_${Date.now()}`, studentId: st.id, name: st.name, time: Date.now(), method: 'manual' });
+        showEvent(`Marked present ${st.name} (${st.id})`);
+      }
+      save(STORAGE_KEYS.ATTENDANCE, attendance);
+      renderStats(); renderStudentsList(document.getElementById('searchInput').value);
+    }
+  });
+
+}
+
+/* ===========================
+   Camera / face capture (mock)
+   =========================== */
+let mediaStream = null;
+const videoEl = () => document.getElementById('video');
+const canvas = document.getElementById('captureCanvas');
+const ctx = canvas.getContext('2d');
+
+function bindCameraControls(){
+  const startCam = document.getElementById('startCam');
+  const stopCam = document.getElementById('stopCam');
+  const captureBtn = document.getElementById('captureBtn');
+  const faceMessage = document.getElementById('faceMessage');
+
+  startCam.onclick = async () => {
+    try {
+      mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640 }, audio: false });
+      videoEl().srcObject = mediaStream;
+      faceMessage.textContent = 'Camera started.';
+    } catch(err){
+      faceMessage.textContent = 'Camera access denied or unavailable.';
+      console.error(err);
+    }
+  };
+
+  stopCam.onclick = () => {
+    if(mediaStream){
+      mediaStream.getTracks().forEach(t=>t.stop());
+      videoEl().srcObject = null;
+      mediaStream = null;
+      faceMessage.textContent = 'Camera stopped.';
+    }
+  };
+
+  captureBtn.onclick = () => {
+    if(!mediaStream){ faceMessage.textContent = 'Start camera first.'; return; }
+    // capture a frame
+    try {
+      const v = videoEl();
+      canvas.width = v.videoWidth || 640;
+      canvas.height = v.videoHeight || 480;
+      ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+      // get base64 (mock)
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+      faceMessage.textContent = 'Captured. Matching...';
+
+      // mock-match: try to find a student by prompting for ID in a small deterministic way:
+      // We'll compute a simple hash and pick student index (purely client-side deterministic mock)
+      const idx = (Array.from(dataUrl).reduce((a,c)=>a + c.charCodeAt(0), 0) % students.length);
+      const matched = students[idx];
+
+      // Mark as present
+      if(!attendance.find(a=>a.studentId===matched.id)){
+        attendance.push({ id:`A_${Date.now()}`, studentId: matched.id, name: matched.name, time: Date.now(), method: 'face', _synced: false });
+        save(STORAGE_KEYS.ATTENDANCE, attendance);
+        renderStats();
+        showEvent(`Face-captured: ${matched.name} (${matched.id})`);
+        faceMessage.textContent = `Matched: ${matched.name} (${matched.id}) — marked present.`;
+        renderStudentsList(document.getElementById('searchInput').value);
+      } else {
+        faceMessage.textContent = `${matched.name} is already marked present.`;
+      }
+    } catch(e){
+      console.error(e);
+      faceMessage.textContent = 'Capture failed.';
+    }
+  };
+}
+
+/* ===========================
+   Fingerprint simulation + location
+   =========================== */
+function bindFingerprint(){
+  const fp = document.getElementById('fpPad');
+  const locStatus = document.getElementById('locStatus');
+  let holdTimeout = null;
+
+  async function getLocation(){
+    if(!navigator.geolocation) return null;
+    return new Promise((resolve,reject)=>{
+      navigator.geolocation.getCurrentPosition(pos=>{
+        resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      }, err => resolve(null), { timeout: 8000 });
+    });
+  }
+
+  fp.addEventListener('pointerdown', async (e) => {
+    fp.style.transform = 'scale(.98)';
+    holdTimeout = setTimeout(async ()=>{
+      fp.textContent = '🔓';
+      // simulate identification: prompt select a student (we'll pick first not-present)
+      const candidate = students.find(s => !attendance.find(a => a.studentId === s.id)) || students[0];
+      const loc = await getLocation();
+      locStatus.textContent = loc ? `${loc.lat.toFixed(4)},${loc.lng.toFixed(4)}` : 'no location';
+      attendance.push({ id:`A_${Date.now()}`, studentId: candidate.id, name: candidate.name, time: Date.now(), method: 'fingerprint', lat: loc?.lat, lng: loc?.lng, _synced:false });
+      save(STORAGE_KEYS.ATTENDANCE, attendance);
+      renderStats(); renderStudentsList(document.getElementById('searchInput').value);
+      showEvent(`Fingerprint accepted: ${candidate.name} (${candidate.id})`);
+      setTimeout(()=>{ fp.textContent = '🔒'; }, 900);
+    }, 900);
+  });
+  fp.addEventListener('pointerup', ()=>{ fp.style.transform='none'; if(holdTimeout) clearTimeout(holdTimeout); });
+  fp.addEventListener('pointercancel', ()=>{ if(holdTimeout) clearTimeout(holdTimeout); fp.style.transform='none'; });
+}
+
+/* ===========================
+   Attendance sync / export
+   =========================== */
+function exportCSV(){
+  if(!attendance.length){ alert('No attendance to export'); return; }
+  const rows = [
+    ['RecordID','StudentID','Name','Time','Method','Lat','Lng','Synced']
+  ];
+  attendance.forEach(r => {
+    rows.push([r.id, r.studentId, r.name, new Date(r.time).toLocaleString(), r.method || '', r.lat || '', r.lng || '', r._synced ? 'true' : 'false']);
+  });
+  const csv = rows.map(row => row.map(cell => `"${String(cell).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob = new Blob([csv], { type:'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `attendance_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showEvent('Exported CSV of attendance');
+}
+
+async function syncToServerMock(){
+  // This is a mock: mark unsynced entries as synced and pretend uploading
+  const unsynced = attendance.filter(a=>a._synced !== true);
+  if(!unsynced.length) { alert('Nothing to sync'); return; }
+  showEvent(`Syncing ${unsynced.length} entries...`);
+  // simulate delay
+  await new Promise(res=>setTimeout(res, 900));
+  attendance = attendance.map(a=> ({ ...a, _synced:true }) );
+  save(STORAGE_KEYS.ATTENDANCE, attendance);
+  renderStats();
+  showEvent('Sync complete (mock)');
+  alert('Synced locally (mock). In a real app, this would upload to server.');
+}
+
+/* ===========================
+   Other controls + wiring
+   =========================== */
+document.getElementById('navDashboard').onclick = () => { activeView='dashboard'; setActiveNav('navDashboard'); renderDashboard(); renderStudentsList(document.getElementById('searchInput').value); };
+document.getElementById('navTake').onclick = () => { activeView='take'; setActiveNav('navTake'); renderDashboard(); renderStudentsList(document.getElementById('searchInput').value); };
+document.getElementById('navStudents').onclick = () => { activeView='students'; setActiveNav('navStudents'); renderStudentsList(document.getElementById('searchInput').value); };
+document.getElementById('navSettings').onclick = () => { activeView='settings'; setActiveNav('navSettings'); renderSettings(); };
+document.getElementById('searchInput').addEventListener('input', (e)=> renderStudentsList(e.target.value));
+document.getElementById('syncBtn').onclick = syncToServerMock;
+document.getElementById('exportBtn').onclick = exportCSV;
+document.getElementById('markAllPresent').onclick = () => {
+  students.forEach(s => {
+    if(!attendance.find(a=>a.studentId===s.id)) attendance.push({ id:`A_${Date.now()}_${s.id}`, studentId:s.id, name:s.name, time: Date.now(), method:'bulk', _synced:false });
+  });
+  save(STORAGE_KEYS.ATTENDANCE, attendance);
+  showEvent('Marked all present');
+  renderStats(); renderStudentsList(document.getElementById('searchInput').value);
+};
+document.getElementById('markAllAbsent').onclick = () => {
+  attendance = []; save(STORAGE_KEYS.ATTENDANCE, attendance);
+  showEvent('Cleared all attendance (marked absent)');
+  renderStats(); renderStudentsList(document.getElementById('searchInput').value);
+};
+
+document.getElementById('newStudentBtn').onclick = () => {
+  const name = prompt('Student full name');
+  if(!name) return;
+  const id = 'S' + String(Math.floor(Math.random()*9000)+1000);
+  const c = '#' + Math.floor(Math.random()*16777215).toString(16).padStart(6,'0');
+  students.push({ id, name, batch: 'B' + (Math.floor(Math.random()*3)+1), color: c });
+  save(STORAGE_KEYS.STUDENTS, students);
+  showEvent(`Added student ${name} (${id})`);
+  renderStats(); renderStudentsList(document.getElementById('searchInput').value);
+};
+
+document.getElementById('clearAllBtn').onclick = () => {
+  if(confirm('Clear ALL local data (students and attendance)?')) {
+    localStorage.removeItem(STORAGE_KEYS.STUDENTS);
+    localStorage.removeItem(STORAGE_KEYS.ATTENDANCE);
+    localStorage.removeItem(STORAGE_KEYS.EVENTS);
+    students = DEFAULT_STUDENTS.slice();
+    attendance = [];
+    events = [];
+    save(STORAGE_KEYS.STUDENTS, students);
+    renderStats(); renderStudentsList(''); renderDashboard();
+    showEvent('Cleared local storage');
+  }
+};
+
+/* navigation helper */
+function setActiveNav(id){
+  document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* Settings view */
+function renderSettings(){
+  panel.innerHTML = `
+    <h2 style="margin:0 0 10px 0">Settings</h2>
+    <div class="card">
+      <strong>Offline behavior</strong>
+      <p class="small">This demo caches data in <code>localStorage</code> and offers a mock sync. For a production app, use server-side APIs + IndexedDB + background sync.</p>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <strong>Service Worker</strong>
+      <p class="small">This page attempts to register a simple service worker for offline caching of this HTML file. It does not provide backend sync.</p>
+      <button id="unregisterSW" class="btn ghost" style="margin-top:10px">Unregister Service Worker</button>
+    </div>
+  `;
+  document.getElementById('unregisterSW').onclick = async () => {
+    if('serviceWorker' in navigator){
+      const regs = await navigator.serviceWorker.getRegistrations();
+      for(const r of regs) await r.unregister();
+      alert('Service worker unregistered');
+    } else alert('Service worker not supported');
+  };
+}
+
+/* online/offline detection */
+function handleOnlineChange(){
+  onlineStatus.textContent = navigator.onLine ? 'Online' : 'Offline';
+  onlineStatus.style.color = navigator.onLine ? 'lightgreen' : 'var(--muted)';
+}
+window.addEventListener('online', handleOnlineChange);
+window.addEventListener('offline', handleOnlineChange);
+handleOnlineChange();
+
+/* initial render */
+renderDashboard();
+renderStudentsList('');
+renderEvents();
+renderStats();
+bindFingerprint();
+
+/* ===========================
+   Service worker inline registration
+   =========================== */
+const SW_CODE = `
+  const CACHE = 'sa-cache-v1';
+  self.addEventListener('install', (e) => {
+    e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./'])));
+  });
+  self.addEventListener('fetch', (e) => {
+    // Cache-first for assets, network fallback
+    e.respondWith(caches.match(e.request).then(r => r || fetch(e.request).catch(()=>caches.match('./'))));
+  });
+`;
+if('serviceWorker' in navigator){
+  const blob = new Blob([SW_CODE], { type: 'text/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl)
+    .then(()=>{ console.log('Service worker registered (inline blob)'); })
+    .catch(err=>{ console.warn('SW reg failed:', err); });
+}
+
+/* ===========================
+   Bootstrapping + safety
+   =========================== */
+window.addEventListener('beforeunload', () => {
+  // nothing heavy here, just persist
+  save(STORAGE_KEYS.STUDENTS, students);
+  save(STORAGE_KEYS.ATTENDANCE, attendance);
+  save(STORAGE_KEYS.EVENTS, events);
+});
+
+/* small accessibility: keyboard focus */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'F2') document.getElementById('newStudentBtn').click();
+});
+
+/* show initial help event */
+if(!events.length){ showEvent('Welcome — F2 adds new student'); }
+
+</script>
+</body>
+</html>
